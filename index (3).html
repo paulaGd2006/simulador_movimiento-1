@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de movimiento de un cuerpo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5fa;--panel:#fff;--ink:#0f172a;--mut:#64748b;--line:#dfe5ee;--acc:#4f46e5;--grid:#eaeff6;--sky:#eef4ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif}
+.top{background:linear-gradient(120deg,#0f172a 0%,#312e81 100%);color:#fff;padding:20px 32px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.top p{margin:0;color:#c7d2fe;font-size:13.5px}
+.steps{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.steps span{background:rgba(255,255,255,.1);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+.steps b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#312e81;margin-right:7px;font-size:12px}
+main{display:grid;grid-template-columns:350px 1fr;gap:22px;padding:24px 32px 40px;max-width:1560px;margin:auto;align-items:start}
+@media(max-width:980px){main{grid-template-columns:1fr;padding:14px}.ctl{position:static!important;max-height:none!important;overflow:visible!important}}
+.ctl{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+section,.ctl{background:var(--panel);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 10px 28px rgba(15,23,42,.06)}
+h2{font-size:17px;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.head h2{margin:0}
+.grp{margin-bottom:18px}
+.grp h3{font-size:12.5px;font-weight:700;color:var(--mut);margin:0 0 10px;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
+.grp h3 i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.field{margin-bottom:12px}
+.field .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.field label{font-size:13.5px;font-weight:500}
+.field input[type=number]{width:86px;padding:6px 9px;border:1.5px solid var(--line);border-radius:8px;background:#f8fafc;color:var(--ink);font:inherit;font-weight:600;text-align:right}
+.field input[type=number]:focus{border-color:var(--acc);background:#fff}
+input[type=range]{width:100%;accent-color:var(--acc);margin:6px 0 0}
+button,select{font:inherit}
+button{font-weight:600;padding:9px 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:.15s}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.p{width:100%;padding:13px;font-size:16px;font-weight:700;border:0;color:#fff;background:linear-gradient(120deg,#4f46e5,#7c3aed);box-shadow:0 6px 16px rgba(79,70,229,.35)}
+button.p:hover{color:#fff;filter:brightness(1.08)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:-20px;background:#fff;padding:12px 0 20px;margin-bottom:-20px;z-index:2;box-shadow:0 -10px 12px -4px #fff}
+.btns .p{grid-column:1/-1}
+.btns #save{grid-column:1/-1;border-color:#c7d2fe;background:#eef2ff;color:#3730a3}
+select{padding:6px 9px;border:1.5px solid var(--line);border-radius:8px;background:#f8fafc;color:var(--ink);font-weight:500}
+.formula{margin-top:14px;padding:12px 14px;background:#f8fafc;border-radius:12px;font-size:13px;color:var(--mut);line-height:1.7}
+.formula b{color:var(--ink)}
+.stage{display:flex;flex-direction:column;gap:22px;min-width:0}
+canvas{display:block;width:100%;border-radius:12px}
+#scene{height:430px;background:linear-gradient(#dbe8ff,#f8fbff 70%)}
+#cf{background:#f8fafc}
+.bar{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:13.5px;color:var(--mut)}
+.bar input[type=range]{flex:1;min-width:140px;width:auto}
+.bar b{color:var(--ink);min-width:62px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.legend span{background:#f1f5f9;border-radius:999px;padding:3px 11px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.card{background:#f8fafc;border-radius:12px;padding:12px 14px;border-left:4px solid var(--acc)}
+.card:nth-child(2n){border-color:#0ea5e9}.card:nth-child(3n){border-color:#10b981}.card:nth-child(5n){border-color:#f59e0b}
+.card span{display:block;font-size:12.5px;color:var(--mut)}
+.card b{font-size:21px;font-weight:800}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tab{border-radius:999px;padding:7px 16px}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tab.on:hover{color:#fff}
+#hint{margin:0 0 10px;color:var(--mut);font-size:14px}
+#cc{height:340px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;background:#f8fafc}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="13" cy="19" r="4" fill="#a5b4fc" stroke="none"/><path d="M13 13V3M8.5 7.5 13 3l4.5 4.5"/></svg></div>
+  <div><h1>Simulador de movimiento de un cuerpo</h1><p>Cambia las condiciones y las fuerzas, y mira cómo cambia el movimiento.</p></div>
+  <div class="steps"><span><b>1</b>Ajusta las variables</span><span><b>2</b>Pulsa Simular</span><span><b>3</b>Guarda y compara</span></div>
+</header>
+<main>
+  <aside class="ctl" aria-label="Variables">
+    <div class="grp"><h3><i style="background:#4f46e5"></i>CONDICIONES INICIALES</h3><div id="fw_c"></div></div>
+    <div class="grp"><h3><i style="background:#10b981"></i>FUERZAS Y ACELERACIÓN</h3><div id="fw_f"></div>
+      <div class="field"><div class="row"><label for="pre">Planeta</label>
+      <select id="pre"><option value="">Personalizada</option><option value="9.8">Tierra</option><option value="1.62">Luna</option><option value="3.71">Marte</option><option value="24.79">Júpiter</option><option value="0">Sin gravedad</option></select></div></div></div>
+    <div class="grp"><h3><i style="background:#f59e0b"></i>DURACIÓN</h3><div id="fw_s"></div></div>
+    <div class="formula" style="margin:0 0 6px" id="formula"></div>
+    <div class="btns">
+      <button class="p" id="play">▶ Simular</button>
+      <button id="reset">Reiniciar</button>
+      <button id="clear">Borrar guardadas</button>
+      <button id="save">Guardar para comparar</button>
+    </div>
+  </aside>
+
+  <div class="stage">
+    <section>
+      <div class="head"><h2>Animación</h2><div class="legend" id="legend"></div></div>
+      <canvas id="scene" aria-label="Animación del cuerpo"></canvas>
+      <div class="bar">
+        <span>Tiempo</span>
+        <input type="range" id="tt" min="0" max="1" step="0.001" value="0" aria-label="Tiempo">
+        <b id="tl">0,00 s</b>
+        <label for="sp">Velocidad</label>
+        <select id="sp"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+    </section>
+
+    <section><h2>Resultados</h2><div class="cards" id="cards"></div></section>
+
+    <section>
+      <h2>Fuerzas sobre el cuerpo</h2>
+      <canvas id="cf" style="height:230px"></canvas>
+      <p id="delta" class="formula" style="margin:12px 0 0"></p>
+    </section>
+
+    <section>
+      <h2>Gráficas del movimiento</h2>
+      <div class="tabs">
+        <button class="tab on" data-k="y">Posición</button><button class="tab" data-k="v">Velocidad</button>
+        <button class="tab" data-k="a">Aceleración</button><button class="tab" data-k="e">Energía</button>
+      </div>
+      <p id="hint"></p>
+      <canvas id="cc"></canvas>
+    </section>
+
+    <section><h2>Comparación de corridas</h2><div class="tw"><table id="tbl"></table></div></section>
+  </div>
+</main>
+
+<script>
+const F=[
+ {k:"c",id:"m",l:"Masa",u:"kg",min:0.1,max:100,s:0.1,v:1},
+ {k:"c",id:"v0",l:"Velocidad inicial",u:"m/s",min:-50,max:50,s:0.5,v:15},
+ {k:"f",id:"a",l:"Aceleración propia",u:"m/s²",min:-20,max:20,s:0.1,v:0},
+ {k:"f",id:"f",l:"Fuerza aplicada",u:"N",min:-500,max:500,s:1,v:0},
+ {k:"f",id:"g",l:"Gravedad",u:"m/s²",min:0,max:25,s:0.01,v:9.8},
+ {k:"s",id:"T",l:"Tiempo de simulación",u:"s",min:1,max:30,s:0.5,v:5},
+ {k:"c",id:"y0",l:"Altura inicial",u:"m",min:0,max:200,s:1,v:10}
+];
+const COL=["#4f46e5","#f59e0b","#10b981","#ec4899","#06b6d4"];
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=>(Math.abs(x)<5e-9?0:x).toFixed(d).replace(".",",");
+let P={},saved=[],cur=null,t=0,playing=false,last=0;
+
+// ---------- controles ----------
+F.forEach(f=>{
+  P[f.id]=f.v;
+  const d=document.createElement("div");d.className="field";
+  d.innerHTML=`<div class="row"><label for="n_${f.id}">${f.l} (${f.u})</label><input type="number" id="n_${f.id}" min="${f.min}" max="${f.max}" step="any" value="${f.v}"></div><input type="range" id="r_${f.id}" min="${f.min}" max="${f.max}" step="${f.s}" value="${f.v}" aria-label="${f.l}">`;
+  $("fw_"+f.k).appendChild(d);
+  const n=d.querySelector("input[type=number]"),r=d.querySelector("input[type=range]");
+  const set=(val,from)=>{val=parseFloat(val);if(isNaN(val))return;
+    if(f.id==="m"||f.id==="T")val=Math.max(f.min,val);
+    P[f.id]=val;if(from!=="n")n.value=val;if(from!=="r")r.value=val;
+    if(f.id==="g")$("pre").value="";update(true)};
+  n.oninput=()=>set(n.value,"n");r.oninput=()=>set(r.value,"r");
+});
+$("pre").onchange=e=>{if(e.target.value==="")return;
+  P.g=parseFloat(e.target.value);$("n_g").value=P.g;$("r_g").value=P.g;update(true)};
+
+// ---------- física ----------
+function sim(p){
+  const an=p.a+p.f/p.m-p.g, dt=0.005, ts=[],ys=[],vs=[];
+  let landed=false,tI=null,vI=null;
+  for(let i=0;i*dt<=p.T+1e-9;i++){
+    const tt=i*dt,y=p.y0+p.v0*tt+0.5*an*tt*tt,v=p.v0+an*tt;
+    if(y<0&&i>0){ // impacto: interpolar
+      const yp=ys[i-1],k=yp/(yp-y),ti=ts[i-1]+k*dt;
+      ts.push(ti);ys.push(0);vs.push(p.v0+an*ti);landed=true;tI=ti;vI=p.v0+an*ti;break}
+    ts.push(tt);ys.push(Math.max(y,0));vs.push(v);
+  }
+  const n=ts.length-1;
+  return {p:{...p},an,t:ts,y:ys,v:vs,T:ts[n],landed,tI,vI,yf:ys[n],vf:vs[n],
+    ymax:Math.max(...ys),tmax:ts[ys.indexOf(Math.max(...ys))]};
+}
+function at(run,tt){ // posición/velocidad en el instante tt (analítico)
+  const T=Math.min(tt,run.T),an=run.an,p=run.p;
+  return {y:Math.max(0,p.y0+p.v0*T+0.5*an*T*T),v:p.v0+an*T,done:tt>=run.T};
+}
+function allRuns(){return [cur,...saved]}
+function why(p,an){
+  const e=x=>fmt(x);
+  if(an>1e-9)return p.v0>=0?`Solo sube: la aceleración neta es +${e(an)} m/s² (hacia arriba), así que gana velocidad todo el tiempo.`:`La aceleración neta es +${e(an)} m/s² (hacia arriba): primero baja, frena y después sube.`;
+  if(Math.abs(an)<=1e-9)return "Aceleración neta 0: se mueve con velocidad constante.";
+  if(p.v0>0){const tp=p.v0/-an;return tp<p.T?`Sube hasta ${e(tp)} s y luego baja, porque la aceleración neta (${e(an)} m/s²) apunta hacia abajo.`:`Solo alcanza a subir: llegaría al punto más alto en ${e(tp)} s. Aumenta el tiempo de simulación para verlo bajar.`}
+  return "Solo baja: la aceleración neta apunta hacia abajo y no hay velocidad inicial hacia arriba.";
+}
+function update(redraw){
+  cur=sim(P);cur.name="Actual";cur.color=COL[0];
+  const an=cur.an;
+  $("formula").innerHTML=`<b>a<sub>neta</sub></b> = a + F/m − g = ${fmt(P.a)} + ${fmt(P.f/P.m)} − ${fmt(P.g)} = <b>${fmt(an)} m/s²</b><br>y = y₀ + v₀·t + ½·a·t² &nbsp;·&nbsp; v = v₀ + a·t<br>El cuerpo se detiene al tocar el suelo (y = 0).<br><b>${why(P,an)}</b>`;
+  if(!playing)t=Math.min(t,cur.T);
+  results();legend();table();deltas();draw();
+}
+function results(){
+  const c=cur,items=[["Altura final",fmt(c.yf)+" m"],["Velocidad final",fmt(c.vf)+" m/s"],["Altura máxima",fmt(c.ymax)+" m"],["Tiempo de altura máx.",fmt(c.tmax)+" s"],
+   ["Aceleración neta",fmt(c.an)+" m/s²"],["Impacto con el suelo",c.landed?fmt(c.tI)+" s":"No toca el suelo"]];
+  if(c.landed)items.push(["Velocidad de impacto",fmt(c.vI)+" m/s"]);
+  $("cards").innerHTML=items.map(i=>`<div class="card"><span>${i[0]}</span><b>${i[1]}</b></div>`).join("");
+}
+function legend(){
+  $("legend").innerHTML=allRuns().map(r=>`<span><i style="background:${r.color}"></i>${r.name}</span>`).join("");
+}
+function table(){
+  const h=["Corrida","m (kg)","v₀ (m/s)","a (m/s²)","F (N)","g (m/s²)","y₀ (m)","t (s)","a neta","Altura final","Vel. final","Altura máx."];
+  $("tbl").innerHTML="<tr>"+h.map(x=>`<th>${x}</th>`).join("")+"</tr>"+allRuns().map(r=>{const p=r.p;
+    return `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r.color};margin-right:6px"></i>${r.name}</td><td>${fmt(p.m,1)}</td><td>${fmt(p.v0,1)}</td><td>${fmt(p.a,1)}</td><td>${fmt(p.f,0)}</td><td>${fmt(p.g)}</td><td>${fmt(p.y0,1)}</td><td>${fmt(r.T)}</td><td>${fmt(r.an)}</td><td>${fmt(r.yf)}</td><td>${fmt(r.vf)}</td><td>${fmt(r.ymax)}</td></tr>`}).join("");
+}
+
+// ---------- dibujo ----------
+function setup(cv){const r=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  cv.width=w*r;cv.height=h*r;const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);return {x,w,h}}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function nice(max,n){const raw=max/n,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;
+  return (m<=1?1:m<=2?2:m<=5?5:10)*p}
+
+function drawScene(){
+  const {x,w,h}=setup($("scene")),L=62,B=34,Tp=14,runs=allRuns();
+  const ymax=Math.max(5,...runs.map(r=>Math.max(r.ymax,r.p.y0)))*1.12;
+  const vm=Math.max(1,...runs.map(r=>Math.max(...r.v.map(Math.abs))));
+  const Y=y=>h-B-(y/ymax)*(h-B-Tp);
+  x.font="12px Segoe UI,sans-serif";x.textAlign="right";x.textBaseline="middle";
+  const st=nice(ymax,6);
+  for(let v=0;v<=ymax;v+=st){x.strokeStyle=css("--grid");x.lineWidth=1;x.beginPath();x.moveTo(L,Y(v));x.lineTo(w-8,Y(v));x.stroke();
+    x.fillStyle=css("--mut");x.fillText(fmt(v,v%1?1:0)+" m",L-8,Y(v))}
+  x.fillStyle=css("--line");x.fillRect(L,Y(0),w-L-8,h-B-Y(0)+B-6); // suelo
+  x.strokeStyle=css("--mut");x.lineWidth=2;x.beginPath();x.moveTo(L,Y(0));x.lineTo(w-8,Y(0));x.stroke();
+  const n=runs.length;
+  runs.forEach((r,i)=>{
+    const cx=L+(w-L-8)*(i+.5)/n,s=at(r,t),rad=9+4*Math.cbrt(r.p.m),py=Y(s.y);
+    // estela
+    x.fillStyle=r.color+"55";
+    for(let k=0;k<=Math.min(t,r.T);k+=0.2){const q=at(r,k);x.beginPath();x.arc(cx,Y(q.y),2.5,0,7);x.fill()}
+    // altura inicial
+    x.strokeStyle=r.color+"88";x.setLineDash([4,4]);x.beginPath();x.moveTo(cx-rad-8,Y(r.p.y0));x.lineTo(cx+rad+8,Y(r.p.y0));x.stroke();x.setLineDash([]);
+    // flecha de velocidad (arriba = positiva)
+    const len=(s.v/vm)*Math.min(70,(h-B-Tp)/3);
+    if(Math.abs(len)>2){x.strokeStyle="#dc2626";x.fillStyle="#dc2626";x.lineWidth=3;
+      const y1=py-Math.sign(len)*rad*0 , y2=py-len;
+      x.beginPath();x.moveTo(cx+rad+10,py);x.lineTo(cx+rad+10,y2);x.stroke();
+      const d=len>0?1:-1;x.beginPath();x.moveTo(cx+rad+10,y2);x.lineTo(cx+rad+5,y2+d*8);x.lineTo(cx+rad+15,y2+d*8);x.fill()}
+    // cuerpo
+    const g=x.createRadialGradient(cx-rad/3,py-rad/3,2,cx,py,rad);g.addColorStop(0,"#fff");g.addColorStop(.25,r.color);g.addColorStop(1,r.color);
+    x.fillStyle=g;x.beginPath();x.arc(cx,py-rad,rad,0,7);x.fill();
+    // etiqueta
+    x.fillStyle=css("--ink");x.textAlign="center";
+    x.fillText(`${r.name}: y=${fmt(s.y)} m, v=${fmt(s.v)} m/s`,cx,Tp+4+i%2*0+0);
+    x.textAlign="right";
+  });
+  x.textAlign="left";x.fillStyle="#dc2626";x.fillText("↑ flecha roja = velocidad",L+6,h-12);
+}
+// la esfera se dibuja apoyada sobre la posición y (centro = y + radio)
+const VAL=(r,k,tt)=>{const q=at(r,tt),m=r.p.m,ec=.5*m*q.v*q.v,ep=m*r.p.g*q.y;
+  return k==="y"?q.y:k==="v"?q.v:k==="a"?r.an:k==="ec"?ec:k==="ep"?ep:ec+ep};
+const per=k=>allRuns().map(r=>({r,k,color:r.color,w:r===cur?3:2}));
+function drawChart(id,unit,S){
+  const cv=$(id),{x,w,h}=setup(cv),L=56,R=14,Tp=12,B=40;
+  const xm=Math.max(...S.map(o=>o.r.T));
+  S.forEach(o=>o.d=o.r.t.map(tt=>VAL(o.r,o.k,tt)));
+  let lo=0,hi=0;S.forEach(o=>o.d.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)}));
+  if(hi===lo)hi=lo+1;const pad=(hi-lo)*.08;hi+=pad;if(lo<0)lo-=pad;
+  const X=v=>L+(v/xm)*(w-L-R),Y=v=>h-B-((v-lo)/(hi-lo))*(h-B-Tp);
+  x.font="12px Segoe UI,sans-serif";x.fillStyle=css("--mut");x.lineWidth=1;
+  const sy=nice(hi-lo,5);x.textAlign="right";x.textBaseline="middle";
+  for(let v=Math.ceil(lo/sy)*sy;v<=hi;v+=sy){x.strokeStyle=Math.abs(v)<1e-9?css("--mut"):css("--grid");x.beginPath();x.moveTo(L,Y(v));x.lineTo(w-R,Y(v));x.stroke();x.fillText(fmt(v,sy<1?1:0),L-6,Y(v))}
+  const sx=nice(xm,6);x.textAlign="center";x.textBaseline="top";
+  for(let v=0;v<=xm+1e-9;v+=sx){x.strokeStyle=css("--grid");x.beginPath();x.moveTo(X(v),Tp);x.lineTo(X(v),h-B);x.stroke();x.fillText(fmt(v,sx<1?1:0),X(v),h-B+6)}
+  x.fillText("Tiempo (s)",(L+w-R)/2,h-18);
+  x.save();x.translate(13,(Tp+h-B)/2);x.rotate(-Math.PI/2);x.fillText(unit,0,0);x.restore();
+  S.forEach(o=>{x.strokeStyle=o.color;x.lineWidth=o.w||2;x.beginPath();
+    o.d.forEach((v,i)=>i?x.lineTo(X(o.r.t[i]),Y(v)):x.moveTo(X(o.r.t[i]),Y(v)));x.stroke();
+    x.fillStyle=o.color;x.beginPath();x.arc(X(Math.min(t,o.r.T)),Y(VAL(o.r,o.k,t)),5,0,7);x.fill()});
+  const tx=X(Math.min(t,xm));x.strokeStyle=css("--mut");x.setLineDash([3,4]);x.beginPath();x.moveTo(tx,Tp);x.lineTo(tx,h-B);x.stroke();x.setLineDash([]);
+}
+
+const TAB={
+ y:["Posición","Qué tan alto está el cuerpo en cada instante. Si llega a 0 m, tocó el suelo.","Altura (m)"],
+ v:["Velocidad","Qué tan rápido se mueve. Positiva: sube. Negativa: baja.","Velocidad (m/s)"],
+ a:["Aceleración","Cuánto cambia la velocidad cada segundo. Es la suma de gravedad, fuerza y aceleración propia.","Aceleración (m/s²)"],
+ e:["Energía","Cinética (por la velocidad), potencial (por la altura) y total. Solo de la corrida actual.","Energía (J)"]};
+let tab="y";
+function drawActive(){
+  const T=TAB[tab];$("hint").textContent=T[1];
+  const S=tab==="e"?[{r:cur,k:"ec",color:"#f59e0b",w:2.5},{r:cur,k:"ep",color:"#10b981",w:2.5},{r:cur,k:"et",color:"#4f46e5",w:3}]:per(tab);
+  drawChart("cc",T[2],S);
+  if(tab==="e")$("hint").innerHTML+=' <b style="color:#f59e0b">● Cinética</b> <b style="color:#10b981">● Potencial</b> <b style="color:#4f46e5">● Total</b>';
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.k;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));draw()});
+function drawForces(){
+  const {x,w,h}=setup($("cf")),p=cur.p,
+   items=[["Peso",-p.m*p.g,"#dc2626"],["Fuerza aplicada",p.f,"#16a34a"],["Fuerza propia (m·a)",p.m*p.a,"#9333ea"],["Fuerza neta",p.m*cur.an,"#1d4ed8"]];
+  const mx=Math.max(1,...items.map(i=>Math.abs(i[1]))),mid=(h-34)/2,sc=(mid-12)/mx;
+  x.strokeStyle=css("--mut");x.lineWidth=1;x.beginPath();x.moveTo(10,mid);x.lineTo(w-10,mid);x.stroke();
+  x.font="13px Segoe UI,sans-serif";x.textAlign="center";
+  items.forEach((it,i)=>{const cx=w*(i+.5)/4,len=it[1]*sc,y2=mid-len;
+    x.strokeStyle=x.fillStyle=it[2];x.lineWidth=5;
+    if(Math.abs(len)>1){x.beginPath();x.moveTo(cx,mid);x.lineTo(cx,y2);x.stroke();const d=len>0?1:-1;
+      x.beginPath();x.moveTo(cx,y2);x.lineTo(cx-9,y2+d*14);x.lineTo(cx+9,y2+d*14);x.fill()}
+    x.fillStyle=css("--ink");x.fillText(it[0],cx,h-18);x.fillStyle=css("--mut");x.fillText(fmt(it[1])+" N",cx,h-2)});
+}
+function deltas(){
+  const r=saved[saved.length-1],c=cur,d=(a,b,u)=>{const v=a-b;return (v>=0?"+":"")+fmt(v)+" "+u};
+  $("delta").innerHTML=r?`<b>Cambio respecto a ${r.name}:</b> altura máxima ${d(c.ymax,r.ymax,"m")} · altura final ${d(c.yf,r.yf,"m")} · velocidad final ${d(c.vf,r.vf,"m/s")} · aceleración neta ${d(c.an,r.an,"m/s²")}`:"Guarda una corrida como referencia y luego cambia una variable: aquí verás cuánto cambia el movimiento.";
+}
+function draw(){
+  drawForces();
+  drawScene();drawActive();
+  const T=cur.T;$("tt").value=T?Math.min(1,t/Math.max(...allRuns().map(r=>r.T))):0;$("tl").textContent=fmt(t)+" s";
+}
+
+// ---------- animación ----------
+function tmax(){return Math.max(...allRuns().map(r=>r.T))}
+function loop(ts){
+  if(!playing)return;
+  t+=(ts-last)/1000*parseFloat($("sp").value);last=ts;
+  if(t>=tmax()){t=tmax();playing=false;$("play").textContent="▶ Simular"}
+  draw();if(playing)requestAnimationFrame(loop);
+}
+$("play").onclick=()=>{
+  if(playing){playing=false;$("play").textContent="▶ Simular";return}
+  if(t>=tmax()-1e-6)t=0;
+  playing=true;$("play").textContent="⏸ Pausar";last=performance.now();requestAnimationFrame(loop);
+};
+$("reset").onclick=()=>{playing=false;t=0;$("play").textContent="▶ Simular";draw()};
+$("tt").oninput=e=>{playing=false;$("play").textContent="▶ Simular";t=parseFloat(e.target.value)*tmax();draw()};
+$("save").onclick=()=>{
+  if(saved.length>=4)saved.shift();
+  const r=sim(P);r.name="Corrida "+(++saved.counter||(saved.counter=1));
+  saved.forEach((s,i)=>s.color=COL[i+1]);r.color=COL[saved.length+1];saved.push(r);
+  saved.forEach((s,i)=>s.color=COL[i+1]);update();
+};
+$("clear").onclick=()=>{saved=[];update()};
+window.addEventListener("resize",draw);
+update();
+</script>
+</body>
+</html>
